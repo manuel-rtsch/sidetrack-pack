@@ -76,6 +76,11 @@ only the newest APK makes that request 404 and the client surfaces a bare
   clients order versions correctly with no extra work.
 - **The `.dev` build is never in the pack.** Its application id is
   `io.github.manuelrtsch.sidetrack.dev`, a different package the index never sees.
+- **The app icon and feature graphic are checked in.** `metadata/io.github.manuelrtsch.sidetrack/en-US/`
+  holds the 512×512 icon (the same `icon.png` as the pack) and the 1024×500 feature
+  graphic stitched from the Home, Library and Now Playing screenshots. `fdroid update`
+  ingests them into the signed index; `verify-index.py` fails the build if either drops
+  out, the same way it already guards the APK itself.
 
 ### Why this address
 

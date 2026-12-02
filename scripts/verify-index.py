@@ -5,13 +5,14 @@ An APK whose metadata/<pkg>.yml is missing gets silently dropped from the index
 with only a warning, so a pack can quietly publish with fewer apps than intended
 — or none. This turns that into a hard failure, and prints what did make it in.
 
-It also checks the three things that are expensive to notice after publishing:
+It also checks the things that are expensive to notice after publishing:
 
   * the address in the signed index matches config.yml (a mismatch means
     clients fetch from a host that serves a different repo);
   * every referenced APK is actually on disk, with the sha256 the index claims;
   * each version carries exactly one APK file, so the universal and arm64 APKs
-    of a Sidetrack release can never both end up under one versionCode.
+    of a Sidetrack release can never both end up under one versionCode;
+  * the app icon and feature graphic are present in the index and on disk.
 """
 import hashlib
 import json
@@ -84,6 +85,23 @@ def main() -> int:
             )
         if not meta.get("preferredSigner"):
             problems.append(f"{pkg}: no preferredSigner — the index did not record a signer")
+
+        for graphic in ("icon", "featureGraphic"):
+            localized = meta.get(graphic, {})
+            entry = localized.get("en-US")
+            if not entry:
+                problems.append(f"{pkg}: no {graphic} graphic for en-US")
+                continue
+            print(f"    {graphic}: {entry['name']}  {entry['size']:,}B")
+            path = Path("repo" + entry["name"])
+            if not path.exists():
+                problems.append(f"{pkg}: {path} referenced by the index is missing")
+                continue
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if digest != entry["sha256"]:
+                problems.append(
+                    f"{pkg}: {path} sha256 {digest} != index {entry['sha256']}"
+                )
 
     missing = sorted(expected - actual)
     if missing:
